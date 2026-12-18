@@ -1,0 +1,4 @@
+# GitHub Pages: the website is only the files at the root.
+# app/ is the iPhone project; it has a symlink into node_modules that breaks the Pages build.
+exclude:
+  - app
