@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tide finder</title>
+<meta name="description" content="Search any US coastal spot and see today's high and low tides, a tide curve, and the week ahead. Data from NOAA.">
+<meta name="theme-color" content="#0a5c7a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tides">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#f4f8f9,#08151c);--card:light-dark(#fff,#0f222b);--ink:light-dark(#0c1d24,#e6f1f4);
+  --mute:light-dark(#4f6670,#93aeb8);--line:light-dark(#d7e3e7,#1f3a46);
+  --sea:#0a5c7a;--sea2:light-dark(#2a9bc0,#3db4dc);--foam:light-dark(#d9eff6,#123544);--coral:#e8573f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+button,input{font:inherit}
+header{background:var(--sea);color:#fff;padding:20px 16px 28px}
+.wrap{max-width:860px;margin:0 auto}
+h1{font-size:clamp(32px,7vw,46px);line-height:1.05;margin:0 0 4px;font-weight:800}
+header p{margin:0 0 16px;opacity:.85}
+form{display:flex;gap:8px;flex-wrap:wrap}
+#q{flex:1 1 220px;min-height:48px;border:0;border-radius:12px;padding:0 14px;font-size:16px;color:#0c1d24;background:#fff}
+.btn{min-height:48px;border:0;border-radius:12px;padding:0 18px;font-weight:600;cursor:pointer;background:var(--coral);color:#fff}
+.btn.ghost{background:rgba(255,255,255,.16);color:#fff}
+.btn:focus-visible,#q:focus-visible,.chip:focus-visible,.row:focus-visible,.icon:focus-visible{outline:3px solid #ffd166;outline-offset:2px}
+main{padding:16px}
+.favs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 16px}
+.chip{min-height:40px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:0 14px;cursor:pointer}
+.msg{color:var(--mute);padding:8px 0}
+.err{color:var(--coral);font-weight:600}
+.list{display:grid;gap:6px;margin-bottom:16px}
+.list h3{font-size:14px;color:var(--mute);margin:8px 0 2px;font-weight:600}
+.row{display:flex;justify-content:space-between;gap:12px;align-items:center;min-height:48px;padding:8px 14px;background:var(--card);border:1px solid var(--line);border-radius:12px;cursor:pointer;text-align:left;color:var(--ink);width:100%}
+.row small{color:var(--mute);white-space:nowrap}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;margin-bottom:16px}
+.top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+h2{font-size:clamp(24px,5vw,32px);line-height:1.1;margin:0}
+.sub{color:var(--mute);font-size:14px;margin-top:4px}
+.icon{flex:none;width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--coral);font-size:22px;cursor:pointer}
+.now{margin:16px 0 6px;font-size:clamp(20px,4.4vw,26px);font-weight:800;line-height:1.2}
+.now .arrow{color:var(--sea2)}
+.nowsub{color:var(--mute)}
+.days{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:16px 0 4px}
+.days .chip{min-width:44px}
+#day{min-height:40px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--card);color:var(--ink);font-size:16px}
+#chart{width:100%;height:240px;display:block}
+.hl{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-top:8px}
+.hl div{background:var(--foam);border-radius:12px;padding:10px 12px}
+.hl b{display:block;font-size:22px;line-height:1.1}
+.hl span{font-size:14px;color:var(--mute)}
+.week h3{margin:0 0 8px;font-size:18px}
+.wk{display:grid;grid-template-columns:5.5em minmax(0,1fr);gap:4px 10px;align-items:center;padding:8px 6px;border-top:1px solid var(--line);cursor:pointer;border-radius:8px}
+.wk:hover{background:var(--foam)}
+.wk.sel{background:var(--foam);font-weight:600}
+.wk .ev{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:15px}
+.wk .H{color:var(--sea2)}
+footer{color:var(--mute);font-size:13px;padding:0 16px 32px}
+footer a{color:inherit}
+@media (prefers-reduced-motion:no-preference){.row,.chip{transition:background .15s}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <h1>Tide finder</h1>
+  <p>Search a beach, town, or zip code to see the tides there.</p>
+  <form id="f">
+    <input id="q" type="search" placeholder="e.g. Santa Cruz, CA" autocomplete="off" aria-label="Search for a place">
+    <button class="btn" type="submit">Search</button>
+    <button class="btn ghost" type="button" id="near">Near me</button>
+  </form>
+</div></header>
+
+<main class="wrap">
+  <div class="favs" id="favs"></div>
+  <div id="status" class="msg" role="status"></div>
+  <div class="list" id="results"></div>
+
+  <section class="card" id="station" hidden>
+    <div class="top">
+      <div><h2 id="sname"></h2><div class="sub" id="smeta"></div></div>
+      <button class="icon" id="star" title="Save to favorites" aria-label="Save to favorites">☆</button>
+    </div>
+    <div class="now" id="now"></div>
+    <div class="nowsub" id="nowsub"></div>
+    <div class="days">
+      <button class="chip" id="prev" aria-label="Previous day">‹</button>
+      <input type="date" id="day" aria-label="Date">
+      <button class="chip" id="next" aria-label="Next day">›</button>
+      <button class="chip" id="today">Today</button>
+    </div>
+    <svg id="chart" role="img" aria-label="Tide height through the day"></svg>
+    <div class="hl" id="hl"></div>
+  </section>
+
+  <section class="card week" id="week" hidden>
+    <h3>Next 7 days</h3>
+    <div id="wk"></div>
+  </section>
+</main>
+
+<footer class="wrap">
+  Predictions from <a href="https://tidesandcurrents.noaa.gov/" target="_blank" rel="noopener">NOAA Tides &amp; Currents</a>, in feet above mean lower low water (MLLW), shown in the station's local time.
+  They're astronomical predictions only: wind, storms, and river flow can shift real water levels. Don't rely on this alone for navigation.
+  Place search by <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>.
+</footer>
+
+<script>
+{
+const API = 'https://api.tidesandcurrents.noaa.gov';
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+};
+
+let stations = null, cur = null, day = null, data = null;
+
+/* ---------- dates ---------- */
+const pad = n => String(n).padStart(2, '0');
+const ymd = d => `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
+const parseYmd = s => new Date(s + 'T00:00:00Z');
+const addDays = (s, n) => { const d = parseYmd(s); d.setUTCDate(d.getUTCDate() + n); return ymd(d); };
+const compact = s => s.replace(/-/g, '');
+const localToday = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+// NOAA times look like "2026-12-18 03:12"; treat them as wall-clock values (stored as UTC internally)
+const wall = t => new Date(t.replace(' ', 'T') + ':00Z');
+const fmtTime = d => { let h = d.getUTCHours(), m = d.getUTCMinutes(); const ap = h < 12 ? 'am' : 'pm'; h = h % 12 || 12; return `${h}:${pad(m)} ${ap}`; };
+const dayName = s => parseYmd(s).toLocaleDateString('en-US', {weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC'});
+const ft = v => `${v.toFixed(1)} ft`;
+const dur = ms => { const m = Math.round(ms / 60000), h = Math.floor(m / 60); return h ? `${h}h ${m % 60}m` : `${m}m`; };
+
+/* ---------- distance ---------- */
+const miles = (a, b, c, d) => {
+  const r = Math.PI / 180, x = Math.sin((c - a) * r / 2) ** 2 + Math.cos(a * r) * Math.cos(c * r) * Math.sin((d - b) * r / 2) ** 2;
+  return 3958.8 * 2 * Math.asin(Math.sqrt(x));
+};
+
+/* ---------- data ---------- */
+async function getJSON(url) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(`Request failed (${r.status})`);
+  return r.json();
+}
+
+async function loadStations() {
+  if (stations) return stations;
+  const cached = store.get('tides.stations');
+  if (cached && Date.now() - cached.at < 7 * 864e5) return (stations = cached.list);
+  status('Loading NOAA station list…');
+  const j = await getJSON(`${API}/mdapi/prod/webapi/stations.json?type=tidepredictions`);
+  stations = j.stations.map(s => ({id: String(s.id), name: s.name, state: s.state || '', lat: +s.lat, lng: +s.lng}));
+  store.set('tides.stations', {at: Date.now(), list: stations});
+  status('');
+  return stations;
+}
+
+function nearest(lat, lng, n = 8) {
+  return stations.map(s => ({...s, mi: miles(lat, lng, s.lat, s.lng)})).sort((a, b) => a.mi - b.mi).slice(0, n);
+}
+
+const preds = (id, begin, end, extra) =>
+  getJSON(`${API}/api/prod/datagetter?product=predictions&application=tide_finder&datum=MLLW&units=english&format=json&station=${encodeURIComponent(id)}&begin_date=${compact(begin)}&end_date=${compact(end)}&${extra}`)
+    .then(j => { if (j.error) throw new Error(j.error.message); return j.predictions; });
+
+/* ---------- UI helpers ---------- */
+function status(t, err) { const s = $('status'); s.textContent = t; s.className = err ? 'msg err' : 'msg'; }
+
+function renderList(groups) {
+  $('results').innerHTML = groups.filter(g => g.items.length).map(g =>
+    `<h3>${esc(g.title)}</h3>` + g.items.map(s =>
+      `<button class="row" data-id="${esc(s.id)}"><span>${esc(s.name)}${s.state ? ', ' + esc(s.state) : ''}</span>${s.mi != null ? `<small>${s.mi < 10 ? s.mi.toFixed(1) : Math.round(s.mi)} mi</small>` : ''}</button>`
+    ).join('')).join('');
+}
+
+function renderFavs() {
+  const favs = store.get('tides.favs', []);
+  $('favs').innerHTML = favs.map(f => `<button class="chip" data-id="${esc(f.id)}">★ ${esc(f.name)}</button>`).join('');
+}
+
+/* ---------- search ---------- */
+async function search(q) {
+  q = q.trim();
+  if (!q) return;
+  status('Searching…');
+  $('results').innerHTML = '';
+  try {
+    await loadStations();
+    const lq = q.toLowerCase();
+    const byName = stations.filter(s => `${s.name} ${s.state}`.toLowerCase().includes(lq)).slice(0, 8);
+    let near = [], place = '';
+    try {
+      const g = await getJSON(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(q)}`);
+      if (g[0]) { near = nearest(+g[0].lat, +g[0].lon); place = g[0].display_name.split(',').slice(0, 2).join(','); }
+    } catch {}
+    if (!near.length && !byName.length) return status(`Couldn't find "${q}". Try a town name or zip code.`, true);
+    status('');
+    renderList([
+      {title: place ? `Closest stations to ${place}` : 'Closest stations', items: near},
+      {title: 'Stations with that name', items: byName.filter(s => !near.some(n => n.id === s.id))}
+    ]);
+  } catch (e) { status(`Something went wrong: ${e.message}`, true); }
+}
+
+function nearMe() {
+  if (!navigator.geolocation) return status('Location isn\'t available in this browser.', true);
+  status('Finding your location…');
+  navigator.geolocation.getCurrentPosition(async p => {
+    try {
+      await loadStations();
+      status('');
+      renderList([{title: 'Closest stations to you', items: nearest(p.coords.latitude, p.coords.longitude)}]);
+    } catch (e) { status(`Something went wrong: ${e.message}`, true); }
+  }, () => status('Couldn\'t get your location. Try searching instead.', true), {timeout: 15000});
+}
+
+/* ---------- station view ---------- */
+async function openStation(id, keepDay) {
+  try {
+    await loadStations();
+    const s = stations.find(x => x.id === id);
+    if (!s) return status('That station wasn\'t found.', true);
+    cur = s;
+    store.set('tides.last', id);
+    history.replaceState(null, '', '#s' + id);
+    $('results').innerHTML = '';
+    $('station').hidden = false;
+    $('sname').textContent = s.name;
+    $('smeta').textContent = `${s.state ? s.state + ' · ' : ''}NOAA station ${s.id}`;
+    updateStar();
+    await showDay(keepDay ? day : localToday());
+    $('station').scrollIntoView({behavior: 'smooth', block: 'start'});
+  } catch (e) { status(`Something went wrong: ${e.message}`, true); }
+}
+
+async function showDay(d) {
+  day = d;
+  $('day').value = d;
+  status('Loading tides…');
+  const id = cur.id;
+  try {
+    const [hilo, hiloG, curve] = await Promise.all([
+      preds(id, addDays(d, -1), addDays(d, 7), 'interval=hilo&time_zone=lst_ldt'),
+      preds(id, addDays(d, -1), addDays(d, -1), 'interval=hilo&time_zone=gmt'),
+      preds(id, d, addDays(d, 1), 'interval=6&time_zone=lst_ldt').catch(() => null)
+    ]);
+    if (cur.id !== id || day !== d) return;
+    const ev = hilo.map(p => ({t: wall(p.t), v: +p.v, H: p.type === 'H'}));
+    // offset between station local time and UTC, from the same event in both time zones
+    const offset = wall(hilo[0].t) - wall(hiloG[0].t);
+    let pts = curve ? curve.map(p => ({t: wall(p.t), v: +p.v})) : interp(ev, d);
+    data = {ev, pts, offset, curveIsEstimate: !curve};
+    status('');
+    render();
+  } catch (e) { status(`Couldn't load tides: ${e.message}`, true); }
+}
+
+// For stations that only publish highs/lows: cosine curve between each pair of extremes
+function interp(ev, d) {
+  const out = [], start = parseYmd(d).getTime(), end = start + 864e5;
+  for (let t = start; t <= end; t += 6 * 60000) {
+    const i = ev.findIndex(e => e.t.getTime() > t);
+    if (i < 1) continue;
+    const a = ev[i - 1], b = ev[i], f = (t - a.t) / (b.t - a.t);
+    out.push({t: new Date(t), v: a.v + (b.v - a.v) * (1 - Math.cos(Math.PI * f)) / 2});
+  }
+  return out;
+}
+
+function heightAt(t) {
+  const p = data.pts, i = p.findIndex(x => x.t >= t);
+  if (i < 1) return null;
+  const a = p[i - 1], b = p[i];
+  return a.v + (b.v - a.v) * ((t - a.t) / (b.t - a.t));
+}
+
+function render() {
+  const {ev, offset} = data;
+  const nowWall = new Date(Date.now() + offset);
+  const dStart = parseYmd(day), dEnd = new Date(dStart.getTime() + 864e5);
+  const isToday = nowWall >= dStart && nowWall < dEnd;
+
+  // headline
+  if (isToday) {
+    const next = ev.find(e => e.t > nowWall), h = heightAt(nowWall);
+    if (next) {
+      $('now').innerHTML = `<span class="arrow">${next.H ? '↑' : '↓'}</span> ${next.H ? 'Rising' : 'Falling'}${h != null ? ` · about ${esc(ft(h))} now` : ''}`;
+      $('nowsub').textContent = `${next.H ? 'High' : 'Low'} tide of ${ft(next.v)} at ${fmtTime(next.t)} (in ${dur(next.t - nowWall)})`;
+    }
+  } else {
+    $('now').textContent = dayName(day);
+    $('nowsub').textContent = 'Tides for this day';
+  }
+
+  // today's list
+  const todays = ev.filter(e => e.t >= dStart && e.t < dEnd);
+  $('hl').innerHTML = todays.map(e => `<div><span>${e.H ? 'High' : 'Low'} · ${esc(fmtTime(e.t))}</span><b>${esc(ft(e.v))}</b></div>`).join('');
+
+  // week
+  const days = [...Array(7)].map((_, i) => addDays(day, i));
+  $('wk').innerHTML = days.map(dd => {
+    const s = parseYmd(dd), e2 = new Date(s.getTime() + 864e5);
+    const evs = ev.filter(e => e.t >= s && e.t < e2);
+    return `<div class="wk${dd === day ? ' sel' : ''}" data-day="${dd}" tabindex="0" role="button"><span>${esc(dayName(dd))}</span><span class="ev">${
+      evs.map(e => `<span class="${e.H ? 'H' : 'L'}">${e.H ? 'High' : 'Low'} ${esc(fmtTime(e.t))} · ${esc(ft(e.v))}</span>`).join('')}</span></div>`;
+  }).join('');
+  $('week').hidden = false;
+
+  draw(isToday ? nowWall : null);
+}
+
+function draw(nowWall) {
+  if (!data) return;
+  const svg = $('chart'), W = svg.clientWidth || 600, H = 240, padL = 34, padR = 8, padT = 30, padB = 26;
+  const s0 = parseYmd(day).getTime(), span = 864e5;
+  const pts = data.pts.filter(p => p.t >= s0 && p.t <= s0 + span);
+  if (!pts.length) { svg.innerHTML = ''; return; }
+  const vs = pts.map(p => p.v), lo = Math.floor(Math.min(...vs) - .5), hi = Math.ceil(Math.max(...vs) + .5);
+  const x = t => padL + (t - s0) / span * (W - padL - padR);
+  const y = v => padT + (hi - v) / (hi - lo) * (H - padT - padB);
+  const line = pts.map((p, i) => `${i ? 'L' : 'M'}${x(p.t).toFixed(1)},${y(p.v).toFixed(1)}`).join('');
+  const area = `${line}L${x(pts.at(-1).t).toFixed(1)},${H - padB}L${x(pts[0].t).toFixed(1)},${H - padB}Z`;
+  const step = hi - lo > 8 ? 2 : 1;
+  let grid = '';
+  for (let v = Math.ceil(lo); v <= hi; v += step)
+    grid += `<line x1="${padL}" x2="${W - padR}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${padL - 6}" y="${y(v) + 4}" text-anchor="end" font-size="12" fill="var(--mute)">${v}</text>`;
+  const narrow = W < 480;
+  for (let h = 0; h <= 24; h += narrow ? 6 : 3) {
+    const lab = h % 24 === 0 ? '12a' : h === 12 ? '12p' : h < 12 ? `${h}a` : `${h - 12}p`;
+    grid += `<text x="${x(s0 + h * 36e5)}" y="${H - 6}" text-anchor="middle" font-size="12" fill="var(--mute)">${lab}</text>`;
+  }
+  const marks = data.ev.filter(e => e.t >= s0 && e.t < s0 + span).map(e => {
+    const cx = x(e.t), cy = y(e.v), ty = e.H ? cy - 10 : cy + 20;
+    const anchor = cx < 60 ? 'start' : cx > W - 60 ? 'end' : 'middle';
+    return `<circle cx="${cx}" cy="${cy}" r="4.5" fill="${e.H ? 'var(--sea2)' : 'var(--sea)'}" stroke="var(--card)" stroke-width="2"/>
+      <text x="${cx}" y="${Math.min(ty, H - padB - 4)}" text-anchor="${anchor}" font-size="12" font-weight="600" fill="var(--ink)">${esc(fmtTime(e.t))}</text>`;
+  }).join('');
+  let now = '';
+  if (nowWall) {
+    const nx = x(nowWall), h = heightAt(nowWall);
+    now = `<line x1="${nx}" x2="${nx}" y1="${padT - 12}" y2="${H - padB}" stroke="var(--coral)" stroke-width="2" stroke-dasharray="4 3"/>` +
+      (h != null ? `<circle cx="${nx}" cy="${y(h)}" r="6" fill="var(--coral)" stroke="var(--card)" stroke-width="2"/>` : '') +
+      `<text x="${nx}" y="${padT - 16}" text-anchor="${nx > W - 40 ? 'end' : nx < 40 ? 'start' : 'middle'}" font-size="12" font-weight="600" fill="var(--coral)">now</text>`;
+  }
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.innerHTML = `<defs><linearGradient id="g" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="var(--sea2)" stop-opacity=".45"/><stop offset="1" stop-color="var(--sea2)" stop-opacity=".05"/></linearGradient></defs>
+    ${grid}<path d="${area}" fill="url(#g)"/><path d="${line}" fill="none" stroke="var(--sea2)" stroke-width="2.5"/>${marks}${now}
+    ${data.curveIsEstimate ? `<text x="${W - padR}" y="12" text-anchor="end" font-size="12" fill="var(--mute)">curve estimated from highs and lows</text>` : ''}`;
+}
+
+/* ---------- favorites ---------- */
+function updateStar() {
+  const on = store.get('tides.favs', []).some(f => f.id === cur.id);
+  $('star').textContent = on ? '★' : '☆';
+  $('star').setAttribute('aria-pressed', on);
+  $('star').title = on ? 'Remove from favorites' : 'Save to favorites';
+}
+
+/* ---------- events ---------- */
+$('f').addEventListener('submit', e => { e.preventDefault(); search($('q').value); });
+$('near').addEventListener('click', nearMe);
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-id]');
+  if (b) openStation(b.dataset.id);
+  const w = e.target.closest('[data-day]');
+  if (w) showDay(w.dataset.day);
+});
+$('wk').addEventListener('keydown', e => { const w = e.target.closest('[data-day]'); if (w && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); showDay(w.dataset.day); } });
+$('prev').addEventListener('click', () => showDay(addDays(day, -1)));
+$('next').addEventListener('click', () => showDay(addDays(day, 1)));
+$('today').addEventListener('click', () => showDay(localToday()));
+$('day').addEventListener('change', e => e.target.value && showDay(e.target.value));
+$('star').addEventListener('click', () => {
+  let favs = store.get('tides.favs', []);
+  favs = favs.some(f => f.id === cur.id) ? favs.filter(f => f.id !== cur.id) : [...favs, {id: cur.id, name: cur.name}];
+  store.set('tides.favs', favs);
+  renderFavs(); updateStar();
+});
+const ro = new ResizeObserver(() => draw(data && cur ? (() => { const n = new Date(Date.now() + data.offset), s = parseYmd(day); return n >= s && n - s < 864e5 ? n : null; })() : null));
+ro.observe($('chart'));
+setInterval(() => { if (data && day === ymd(new Date(Date.now() + data.offset))) render(); }, 60000);
+
+renderFavs();
+const start = location.hash.match(/^#s(\w+)/)?.[1] || store.get('tides.last');
+if (start) openStation(start);
+}
+</script>
+</body>
