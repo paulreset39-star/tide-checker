@@ -90,6 +90,12 @@ button.item:active,.item[role=button]:active{background:var(--press)}
 .wk .dn{width:3.4em;flex:none;font-weight:600}
 .wk .v{color:var(--mute)}
 .wk.sel{background:var(--sel)}
+.talk a.item{color:inherit;text-decoration:none}
+.talk a.item:active{background:var(--press)}
+.talk .ttl{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}
+.links a{display:flex;align-items:center;justify-content:center;min-height:44px;padding:8px;border-radius:10px;background:var(--card);color:var(--blue);text-decoration:none;font-size:15px;font-weight:600;text-align:center}
+.links a:active{background:var(--press)}
 .fine{font-size:13px;color:var(--mute);margin:24px 16px 0;line-height:1.45}
 .fine a{color:var(--blue)}
 [hidden]{display:none!important}
@@ -165,9 +171,16 @@ button.item:active,.item[role=button]:active{background:var(--press)}
     <div class="hdr">Next 7 days</div>
     <div class="group" id="wk"></div>
     <div class="ftr">Tap a day to see its chart.</div>
+
+    <div class="hdr">What people are saying</div>
+    <div class="talk">
+      <div class="group" id="talk"></div>
+      <div class="ftr" id="talkftr"></div>
+      <div class="links" id="links"></div>
+    </div>
   </section>
 
-  <p class="fine">Tide predictions from <a href="https://tidesandcurrents.noaa.gov/" target="_blank" rel="noopener">NOAA</a>, in feet above mean lower low water, in the station's local time. They don't include wind, storms, or river flow, so don't rely on them alone for navigation. Sunrise, sunset, and moon phase are calculated on your phone. Place search by <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>.</p>
+  <p class="fine">Tide predictions from <a href="https://tidesandcurrents.noaa.gov/" target="_blank" rel="noopener">NOAA</a>, in feet above mean lower low water, in the station's local time. They don't include wind, storms, or river flow, so don't rely on them alone for navigation. Sunrise, sunset, and moon phase are calculated on your phone. Place search by <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>. Posts from Reddit.</p>
 </main>
 
 <script>
@@ -331,6 +344,7 @@ async function openStation(id, push = true) {
     $('nowbox').hidden = true;
     updateStar();
     show('station');
+    loadTalk(s);
     await showDay(localToday());
   } catch (e) { status($('status'), `Couldn't load stations (${e.message}).`, true); }
 }
@@ -459,6 +473,42 @@ function draw() {
   svg.innerHTML = `<defs><linearGradient id="g" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="var(--tide)" stop-opacity=".35"/><stop offset="1" stop-color="var(--tide)" stop-opacity=".02"/></linearGradient></defs>
     ${g}<path d="${area}" fill="url(#g)"/><path d="${line}" fill="none" stroke="var(--tide)" stroke-width="2.5" stroke-linejoin="round"/>${marks}${now}
     ${data.est ? `<text x="${W - pr}" y="12" text-anchor="end" font-size="11" fill="var(--mute)">Curve estimated from highs and lows</text>` : ''}`;
+}
+
+/* ---------- what people are saying ---------- */
+const talkCache = {};
+const ago = sec => { const d = (Date.now() / 1000 - sec) / 86400; return d < 1 ? 'today' : d < 30 ? `${Math.round(d)}d ago` : d < 365 ? `${Math.round(d / 30)}mo ago` : `${Math.round(d / 365)}y ago`; };
+async function loadTalk(s) {
+  const place = s.name.split(',')[0].replace(/\(.*?\)/g, '').trim();
+  const where = `${place}${s.state ? ' ' + s.state : ''}`;
+  const enc = encodeURIComponent;
+  $('links').innerHTML = [
+    ['Reddit', `https://www.reddit.com/search/?q=${enc(`"${place}" tide OR surf OR fishing OR beach`)}`],
+    ['Google reviews', `https://www.google.com/maps/search/?api=1&query=${enc(where + ' beach')}`],
+    ['Fishing reports', `https://www.google.com/search?q=${enc(where + ' fishing report')}`],
+    ['Videos', `https://www.youtube.com/results?search_query=${enc(where + ' beach')}`]
+  ].map(([t, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`).join('');
+  $('talk').innerHTML = '<div class="item"><span class="main sub">Looking for recent posts…</span></div>';
+  $('talkftr').textContent = '';
+  try {
+    if (!talkCache[s.id]) {
+      const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 8000);
+      const q = `"${place}" (tide OR tides OR surf OR fishing OR beach)`;
+      const r = await fetch(`https://www.reddit.com/search.json?q=${enc(q)}&sort=relevance&t=year&limit=8&raw_json=1`, {signal: ctl.signal});
+      clearTimeout(timer);
+      if (!r.ok) throw new Error(r.status);
+      talkCache[s.id] = (await r.json()).data.children.map(c => c.data).filter(p => !p.over_18).slice(0, 5);
+    }
+    if (cur !== s) return;
+    const posts = talkCache[s.id];
+    $('talk').innerHTML = posts.length ? posts.map(p =>
+      `<a class="item" href="${esc('https://www.reddit.com' + p.permalink)}" target="_blank" rel="noopener"><span class="main"><span class="ttl">${esc(p.title)}</span><span class="sub">r/${esc(p.subreddit)} · ${esc(ago(p.created_utc))} · ${esc(p.num_comments)} comments</span></span>${CHEV}</a>`).join('')
+      : '<div class="item"><span class="main sub">No recent Reddit posts about this spot. Try the links below.</span></div>';
+    $('talkftr').textContent = posts.length ? 'Recent Reddit posts that mention this spot. Posts are written by Reddit users, not checked by this app.' : '';
+  } catch {
+    if (cur !== s) return;
+    $('talk').innerHTML = '<div class="item"><span class="main sub">Couldn\'t load posts right now. Use the links below to see reviews and reports.</span></div>';
+  }
 }
 
 /* ---------- favorites ---------- */
