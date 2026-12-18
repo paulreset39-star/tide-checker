@@ -328,7 +328,17 @@ async function loadStations() {
   return stations;
 }
 const nearest = (lat, lng, n = 8) => stations.map(s => ({...s, mi: miles(lat, lng, s.lat, s.lng)})).sort((a, b) => a.mi - b.mi).slice(0, n);
-const preds = (id, begin, end, extra) =>
+const predCache = new Map();  // predictions don't change, so keep them for the session
+function preds(id, begin, end, extra) {
+  const key = [id, begin, end, extra].join('|');
+  if (!predCache.has(key)) {
+    const p = fetchPreds(id, begin, end, extra);
+    predCache.set(key, p);
+    p.catch(() => predCache.delete(key));
+  }
+  return predCache.get(key);
+}
+const fetchPreds = (id, begin, end, extra) =>
   getJSON(`${API}/api/prod/datagetter?product=predictions&application=tide_finder&datum=MLLW&units=english&format=json&station=${encodeURIComponent(id)}&begin_date=${compact(begin)}&end_date=${compact(end)}&${extra}`)
     .then(j => { if (j.error) throw new Error(j.error.message); return j.predictions; });
 
@@ -418,17 +428,21 @@ async function openStation(id, push = true) {
   } catch (e) { status($('status'), `Couldn't load stations (${e.message}).`, true); }
 }
 
+const loadDay = (id, d) => Promise.all([
+  preds(id, addDays(d, -1), addDays(d, 7), 'interval=hilo&time_zone=lst_ldt'),
+  preds(id, addDays(d, -2), addDays(d, -1), 'interval=hilo&time_zone=gmt'),
+  preds(id, d, addDays(d, 1), 'interval=6&time_zone=lst_ldt').catch(() => null)
+]);
+
 async function showDay(d) {
   day = d;
-  $('dayname').textContent = dayName(d, {weekday: 'long', month: 'short', day: 'numeric'});
-  status($('sstatus'), 'Loading tides…');
+  // only on first load: showing this between days would make the page jump
+  status($('sstatus'), data ? '' : 'Loading tides…');
+  const title = () => { $('dayname').textContent = dayName(d, {weekday: 'long', month: 'short', day: 'numeric'}); };
+  if (!data) title();
   const id = cur.id;
   try {
-    const [hilo, hiloG, curve] = await Promise.all([
-      preds(id, addDays(d, -1), addDays(d, 7), 'interval=hilo&time_zone=lst_ldt'),
-      preds(id, addDays(d, -2), addDays(d, -1), 'interval=hilo&time_zone=gmt'),
-      preds(id, d, addDays(d, 1), 'interval=6&time_zone=lst_ldt').catch(() => null)
-    ]);
+    const [hilo, hiloG, curve] = await loadDay(id, d);
     if (cur.id !== id || day !== d) return;
     const ev = hilo.map(p => ({t: wall(p.t), v: +p.v, H: p.type === 'H'}));
     // station local time minus UTC: find the same tide event in both lists
@@ -437,8 +451,11 @@ async function showDay(d) {
     const offset = wall(hilo[0].t) - wall(twin.t);
     data = {ev, offset, pts: curve ? curve.map(p => ({t: wall(p.t), v: +p.v})) : interp(ev, d), est: !curve};
     status($('sstatus'), '');
+    title();
     render();
-  } catch (e) { status($('sstatus'), `Couldn't load tides (${e.message}).`, true); }
+    // have the neighbouring days ready before they're swiped to
+    for (const n of [1, -1]) loadDay(id, addDays(d, n)).catch(() => {});
+  } catch (e) { if (cur.id === id && day === d) { title(); status($('sstatus'), `Couldn't load tides (${e.message}).`, true); } }
 }
 
 // For stations that only publish highs and lows: a cosine curve between each pair
@@ -471,9 +488,11 @@ function render() {
     $('dir').innerHTML = next ? `<span class="${next.H ? 'H' : 'L'}">${next.H ? 'Rising' : 'Falling'}</span>` : '';
     $('next').textContent = next ? `${next.H ? 'High' : 'Low'} tide ${ft(next.v)} at ${fmtTime(next.t)} · in ${dur(next.t - now)}` : '';
   } else {
-    $('height').innerHTML = '';
+    // the day's highest tide, so this section keeps its height from day to day
+    const top = ev.filter(e => e.H && e.t >= dStart && e.t < dEnd).sort((a, b) => b.v - a.v)[0];
+    $('height').innerHTML = top ? `${esc(top.v.toFixed(1))}<small>ft</small>` : '–';
     $('dir').textContent = dayName(day);
-    $('next').textContent = 'Predicted tides';
+    $('next').textContent = top ? `Highest tide at ${fmtTime(top.t)}` : 'Predicted tides';
   }
 
   // fishing
@@ -617,8 +636,8 @@ document.addEventListener('click', e => {
   const w = e.target.closest('[data-day]'); if (w) { showDay(w.dataset.day); $('chart').scrollIntoView({behavior: 'smooth', block: 'center'}); }
 });
 $('wk').addEventListener('keydown', e => { const w = e.target.closest('[data-day]'); if (w && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); showDay(w.dataset.day); } });
-$('prev').addEventListener('click', () => showDay(addDays(day, -1)));
-$('nextd').addEventListener('click', () => showDay(addDays(day, 1)));
+$('prev').addEventListener('click', () => changeDay(-1));
+$('nextd').addEventListener('click', () => changeDay(1));
 $('today').addEventListener('click', () => showDay(localToday()));
 $('star').addEventListener('click', () => {
   let favs = store.get('tides.favs', []);
@@ -626,10 +645,60 @@ $('star').addEventListener('click', () => {
   store.set('tides.favs', favs);
   renderFavs(); updateStar();
 });
-// swipe left/right on the chart to change day
-let sx = null;
-$('chart').addEventListener('touchstart', e => { sx = e.touches[0].clientX; }, {passive: true});
-$('chart').addEventListener('touchend', e => { if (sx == null) return; const dx = e.changedTouches[0].clientX - sx; sx = null; if (Math.abs(dx) > 60) showDay(addDays(day, dx < 0 ? 1 : -1)); });
+// swipe left/right on the day's cards to change day; the cards follow the finger
+const dayCards = [document.querySelector('.hero'), $('chart').closest('.card'), $('fish'), $('hl'), $('sky')];
+const pause = ms => new Promise(r => setTimeout(r, ms));
+let drag = null, sliding = false;
+function slide(x, ms = 0) {
+  for (const c of dayCards) {
+    c.style.transition = ms ? `transform ${ms}ms cubic-bezier(.2,.8,.3,1)` : 'none';
+    c.style.transform = x ? `translateX(${x}px)` : '';
+  }
+}
+async function endDrag(commit) {
+  const d = drag; drag = null;
+  if (!d || !d.on) return;
+  const speed = d.dx / Math.max(1, Date.now() - d.at);
+  if (!commit || (Math.abs(d.dx) < innerWidth * .3 && !(Math.abs(d.dx) > 30 && Math.abs(speed) > .4))) return slide(0, 250);
+  changeDay(d.dx < 0 ? 1 : -1);
+}
+async function changeDay(dir) {
+  if (sliding) return;
+  if (!data) return showDay(addDays(day, dir));
+  sliding = true;
+  try {
+    slide(-dir * innerWidth, 180);
+    await Promise.all([pause(180), showDay(addDays(day, dir))]);
+    slide(dir * innerWidth);
+    dayCards[0].getBoundingClientRect(); // commit the start position before animating in
+    slide(0, 260);
+    await pause(260);
+  } finally { slide(0); sliding = false; }
+}
+for (const c of dayCards) {
+  c.style.touchAction = 'pan-y';
+  c.addEventListener('touchstart', e => {
+    if (e.touches.length > 1) return endDrag(false);
+    const t = e.touches[0];
+    // the screen edges belong to the system's swipe-back gesture
+    if (sliding || !data || t.clientX < 24 || t.clientX > innerWidth - 24) return;
+    drag = {x: t.clientX, y: t.clientY, dx: 0, at: Date.now(), on: false};
+  }, {passive: true});
+  c.addEventListener('touchmove', e => {
+    if (!drag) return;
+    const t = e.touches[0], dx = t.clientX - drag.x, dy = t.clientY - drag.y;
+    if (!drag.on) {
+      if (Math.abs(dy) > 10 && Math.abs(dy) >= Math.abs(dx)) { drag = null; return; }
+      if (Math.abs(dx) < 10) return;
+      drag.on = true;
+    }
+    e.preventDefault();
+    drag.dx = dx;
+    slide(dx);
+  }, {passive: false});
+  c.addEventListener('touchend', () => endDrag(true));
+  c.addEventListener('touchcancel', () => endDrag(false));
+}
 const ro = new ResizeObserver(draw);
 ro.observe($('chart'));
 setInterval(() => { if (data && !$('station').hidden && isToday()) render(); }, 60000);
@@ -640,6 +709,13 @@ renderPopular();
 renderFavs();
 const start = location.hash.match(/^#s(\w+)/)?.[1] || store.get('tides.last');
 if (start) { if (!location.hash) history.replaceState(null, '', '#s' + start); openStation(start, false); } else show('home');
+// used by the iPhone app's swipe from the left edge (see SwipeBackViewController)
+let swipeY = 0;
+window.swipeBack = {
+  begin() { swipeY = window.scrollY; show('home'); },
+  cancel() { show('station'); window.scrollTo(0, swipeY); },
+  commit() { $('back').click(); }
+};
 }
 </script>
 </body>
