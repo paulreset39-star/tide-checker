@@ -194,7 +194,7 @@ const store = {
 };
 const CHEV = '<svg class="chev" viewBox="0 0 8 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m1.5 1.5 5 5-5 5"/></svg>';
 
-let stations = null, cur = null, day = null, data = null, lastResults = '';
+let stations = null, cur = null, day = null, data = null, lastResults = '', pushed = false;  // pushed: we added a history entry for the open station
 
 /* ---------- dates ---------- */
 const pad = n => String(n).padStart(2, '0');
@@ -338,7 +338,7 @@ async function openStation(id, push = true) {
     if (!s) return status($('status'), 'That station wasn\'t found.', true);
     cur = s; data = null;
     store.set('tides.last', id);
-    if (push && location.hash !== '#s' + id) history.pushState(null, '', '#s' + id);
+    if (push && location.hash !== '#s' + id) { history.pushState(null, '', '#s' + id); pushed = true; }
     $('sname').textContent = s.name;
     $('smeta').textContent = s.state ? `${s.state} · NOAA station ${s.id}` : `NOAA station ${s.id}`;
     $('nowbox').hidden = true;
@@ -526,8 +526,9 @@ $('f').addEventListener('submit', e => { e.preventDefault(); search($('q').value
 $('q').addEventListener('input', () => { $('clear').style.display = $('q').value ? 'inline-flex' : 'none'; });
 $('clear').addEventListener('click', () => { $('q').value = ''; $('clear').style.display = 'none'; $('results').innerHTML = ''; status($('status'), ''); refreshEmpty(); $('q').focus(); });
 $('near').addEventListener('click', nearMe);
-$('back').addEventListener('click', () => history.length > 1 && location.hash ? history.back() : goHome());
-addEventListener('popstate', () => { const m = location.hash.match(/^#s(\w+)/); m ? openStation(m[1], false) : show('home'); });
+// back always returns to the search screen; only step back in history if we added the entry ourselves
+$('back').addEventListener('click', () => { if (pushed) { pushed = false; history.back(); } else { history.replaceState(null, '', location.pathname); show('home'); } });
+addEventListener('popstate', () => { pushed = false; const m = location.hash.match(/^#s(\w+)/); m ? openStation(m[1], false) : show('home'); });
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-id]'); if (b) return openStation(b.dataset.id);
   const w = e.target.closest('[data-day]'); if (w) { showDay(w.dataset.day); $('chart').scrollIntoView({behavior: 'smooth', block: 'center'}); }
