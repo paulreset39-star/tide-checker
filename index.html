@@ -4,121 +4,29 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Tides</title>
-<meta name="description" content="Search any US coastal spot and see today's high and low tides, a tide curve, sunrise and sunset, the moon phase, and the week ahead. Data from NOAA.">
-<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f2f2f7">
-<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000000">
+<meta name="description" content="Search any US coastal spot and see today's high and low tides, a tide curve, sunrise and sunset, the moon phase, weather, waves, and the best fishing windows. Data from NOAA.">
+<meta name="theme-color" id="theme" content="#0a1d45">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Tides">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
-<style>
-:root{color-scheme:light dark;
-  --bg:#f2f2f7;--card:#fff;--fill:rgba(118,118,128,.12);--ink:#000;--mute:rgba(60,60,67,.6);
-  --sep:rgba(60,60,67,.29);--press:#d1d1d6;--blue:#007aff;--tide:#0a84ff;--low:#5856d6;
-  --orange:#ff9500;--red:#ff3b30;--night:rgba(0,0,40,.05);--navbg:rgba(242,242,247,.8);--moonlit:#c7a83a;--sel:rgba(0,122,255,.08);--fish:#28a745;--fishband:rgba(40,167,69,.12)}
-@media (prefers-color-scheme:dark){:root{
-  --bg:#000;--card:#1c1c1e;--fill:rgba(118,118,128,.24);--ink:#fff;--mute:rgba(235,235,245,.6);
-  --sep:rgba(84,84,88,.65);--press:#3a3a3c;--blue:#0a84ff;--tide:#40a9ff;--low:#7d7aff;
-  --orange:#ff9f0a;--red:#ff453a;--night:rgba(255,255,255,.04);--navbg:rgba(0,0,0,.75);--moonlit:#f5e6a8;--sel:rgba(10,132,255,.16);--fish:#30d158;--fishband:rgba(48,209,88,.14)}}
-*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",system-ui,sans-serif;overflow-x:clip;
-  padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
-button,input{font:inherit;color:inherit}
-button{background:none;border:0;padding:0;cursor:pointer}
-:focus-visible{outline:3px solid var(--blue);outline-offset:2px;border-radius:8px}
-.wrap{max-width:680px;margin:0 auto;padding:0 16px}
-
-/* nav bar */
-.nav{position:sticky;top:0;z-index:5;background:var(--navbg);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);
-  padding-top:env(safe-area-inset-top);border-bottom:.5px solid transparent;transition:border-color .2s}
-.nav.scrolled{border-bottom-color:var(--sep)}
-.bar{height:44px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center}
-.bar .t{font-weight:600;opacity:0;transition:opacity .2s;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:60vw}
-.nav.scrolled .bar .t{opacity:1}
-.navbtn{color:var(--blue);min-height:44px;min-width:44px;display:inline-flex;align-items:center;gap:2px}
-.navbtn svg{width:22px;height:22px}
-.bar .r{justify-self:end}
-h1{font-size:34px;line-height:1.2;font-weight:700;letter-spacing:.01em;margin:2px 0 8px}
-.search{display:flex;align-items:center;gap:6px;background:var(--fill);border-radius:10px;height:36px;padding:0 8px;margin-bottom:10px}
-.search svg{flex:none;width:17px;height:17px;color:var(--mute)}
-#q{flex:1;border:0;background:none;outline:none;font-size:17px;height:36px;-webkit-appearance:none;appearance:none}
-#q::placeholder{color:var(--mute)}
-#q::-webkit-search-cancel-button{-webkit-appearance:none}
-#clear{color:var(--mute);width:28px;height:28px;display:none}
-#clear svg{width:17px;height:17px}
-
-/* grouped lists */
-main{padding-bottom:40px}
-.hdr{font-size:13px;text-transform:uppercase;color:var(--mute);margin:24px 16px 6px;letter-spacing:.02em}
-.ftr{font-size:13px;color:var(--mute);margin:6px 16px 0}
-.group{background:var(--card);border-radius:10px;overflow:hidden}
-.item{display:flex;align-items:center;gap:12px;width:100%;min-height:44px;padding:11px 16px;text-align:left;position:relative}
-.item+.item::before{content:"";position:absolute;top:0;left:16px;right:0;border-top:.5px solid var(--sep)}
-button.item:active,.item[role=button]:active{background:var(--press)}
-.item .main{flex:1}
-.item .sub{display:block;font-size:15px;color:var(--mute)}
-.item .val{color:var(--mute);white-space:nowrap}
-.chev{flex:none;width:8px;height:13px;color:var(--mute);opacity:.6}
-.dot{flex:none;width:10px;height:10px;border-radius:50%}
-.msg{color:var(--mute);text-align:center;padding:24px 16px}
-.err{color:var(--red)}
-
-/* station hero */
-.hero{text-align:center;padding:8px 0 4px}
-.hero .place{font-size:28px;font-weight:700;line-height:1.15}
-.hero .meta{font-size:15px;color:var(--mute);margin-top:2px}
-.hero .big{font-size:76px;font-weight:200;line-height:1;margin:14px 0 2px;font-variant-numeric:tabular-nums}
-.hero .big small{font-size:28px;font-weight:400;margin-left:4px}
-.hero .dir{font-size:20px;font-weight:600}
-.hero .next{color:var(--mute);font-size:17px;margin-top:2px}
-.card{background:var(--card);border-radius:14px;padding:12px 12px 6px}
-.dayrow{display:flex;align-items:center;justify-content:space-between;padding:0 4px 4px}
-.dayrow .d{font-weight:600}
-.daybtns{display:flex;gap:4px}
-.pill{min-height:32px;min-width:44px;padding:0 12px;border-radius:16px;background:var(--fill);color:var(--blue);font-size:15px;font-weight:600;display:inline-flex;align-items:center;justify-content:center}
-.pill svg{width:9px;height:15px}
-.pill:active{opacity:.6}
-#chart{width:100%;height:220px;display:block;touch-action:pan-y}
-.moon{flex:none;width:22px;height:22px}
-.sun{flex:none;width:22px;height:22px;color:var(--orange)}
-.H{color:var(--tide)}.L{color:var(--low)}
-.wk .evs{display:grid;grid-template-columns:repeat(2,max-content);justify-content:space-between;gap:2px 10px;font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap}
-.wk .dn{width:3.4em;flex:none;font-weight:600}
-.wk .v{color:var(--mute)}
-.wk.sel{background:var(--sel)}
-.talk a.item{color:inherit;text-decoration:none}
-.talk a.item:active{background:var(--press)}
-.talk .ttl{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}
-.links a{display:flex;align-items:center;justify-content:center;min-height:44px;padding:8px;border-radius:10px;background:var(--card);color:var(--blue);text-decoration:none;font-size:15px;font-weight:600;text-align:center}
-.links a:active{background:var(--press)}
-.chips{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 0}
-.chip{min-height:36px;padding:0 14px;border-radius:18px;background:var(--card);font-size:15px;font-weight:500}
-.chip:active{background:var(--press)}
-.stars{flex:none;width:44px;color:var(--fish);font-size:13px;letter-spacing:1px}
-.stars i{font-style:normal;opacity:.25}
-.badge{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:8px;background:var(--fish);color:#fff;font-size:12px;font-weight:600;vertical-align:2px}
-.meter{display:inline-flex;gap:3px;margin-left:8px;vertical-align:1px}
-.meter b{width:14px;height:8px;border-radius:2px;background:var(--fill)}
-.meter b.on{background:var(--fish)}
-.fine{font-size:13px;color:var(--mute);margin:24px 16px 0;line-height:1.45}
-.fine a{color:var(--blue)}
-[hidden]{display:none!important}
-@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
-</style>
+<link rel="stylesheet" href="css/app.css">
+<link rel="modulepreload" href="js/main.js">
 </head>
 <body>
+<div id="sky" aria-hidden="true"><div id="stars"></div></div>
 <header class="nav" id="nav">
   <div class="wrap">
     <div class="bar">
       <div><button class="navbtn" id="back" hidden aria-label="Back to search"><svg viewBox="0 0 12 21" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="width:12px;height:21px"><path d="M10 2 2 10.5 10 19"/></svg><span>Tides</span></button></div>
       <div class="t" id="navtitle">Tides</div>
       <div class="r">
+        <button class="navbtn" id="map" aria-label="Map of tide stations"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5zM9 4v13.5M15 6.5V20"/></svg></button>
         <button class="navbtn" id="near" aria-label="Find tides near me"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M21.3 2.7a1 1 0 0 0-1.1-.2L2.9 9.8a1 1 0 0 0 .1 1.9l7.2 2.1 2.1 7.2a1 1 0 0 0 1.9.1l7.3-17.3a1 1 0 0 0-.2-1.1z"/></svg></button>
+        <button class="navbtn" id="bell" hidden aria-label="Tide and fishing alerts"><svg viewBox="0 0 24 24"><path id="bellpath" d="M12 3a6 6 0 0 0-6 6c0 5-2 6.5-2 8h16c0-1.5-2-3-2-8a6 6 0 0 0-6-6zM10 20a2.2 2.2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
         <button class="navbtn" id="star" hidden aria-label="Save to favorites"><svg viewBox="0 0 24 24"><path id="starpath" d="M12 2.8l2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 17.2l-5.6 3 1.1-6.3L2.9 9.5l6.3-.9z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></button>
       </div>
     </div>
@@ -134,36 +42,35 @@ button.item:active,.item[role=button]:active{background:var(--press)}
 </header>
 
 <main class="wrap">
-  <!-- home -->
   <section id="home">
     <div id="status" class="msg" role="status" hidden></div>
     <div id="results"></div>
-    <div id="favwrap" hidden>
-      <div class="hdr">Favorites</div>
-      <div class="group" id="favs"></div>
-    </div>
+    <div id="favwrap" hidden><div class="hdr">Favorites</div><div class="group" id="favs"></div></div>
+    <div id="spotwrap" hidden><div class="hdr">My fishing spots</div><div class="group" id="spots"></div></div>
+    <div id="nearwrap" hidden><div class="hdr">Near you</div><div class="group" id="nearby"></div></div>
     <div id="popwrap">
+      <button class="group item" id="savehere" style="margin-top:12px"><span class="plus" aria-hidden="true">+</span><span class="main">Save a fishing spot<span class="sub">Use where you are now, or press and hold on the map</span></span></button>
       <div class="hdr">Popular spots</div>
       <div class="chips" id="popular"></div>
     </div>
-    <div id="empty" class="ftr" hidden>Search any US beach, town, or zip code, or tap the arrow to find tides near you.</div>
   </section>
 
-  <!-- station -->
   <section id="station" hidden>
-    <div class="hero">
+    <div class="hero day">
       <div class="place" id="sname"></div>
       <div class="meta" id="smeta"></div>
       <div id="nowbox">
         <div class="big" id="height"></div>
         <div class="dir" id="dir"></div>
         <div class="next" id="next"></div>
+        <div class="obs" id="obs" hidden></div>
       </div>
     </div>
     <div id="sstatus" class="msg" role="status" hidden></div>
+    <div id="alerts"></div>
 
     <div class="hdr">Tide chart</div>
-    <div class="card">
+    <div class="card day">
       <div class="dayrow">
         <span class="d" id="dayname"></span>
         <span class="daybtns">
@@ -172,18 +79,26 @@ button.item:active,.item[role=button]:active{background:var(--press)}
           <button class="pill" id="nextd" aria-label="Next day"><svg viewBox="0 0 9 15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m1.5 1.5 6 6-6 6"/></svg></button>
         </span>
       </div>
-      <svg id="chart" role="img" aria-label="Tide height through the day"></svg>
+      <div class="chartbox">
+        <svg id="chart" role="slider" tabindex="0" aria-label="Tide height through the day"></svg>
+        <div id="tip" hidden></div>
+      </div>
+      <div class="note" id="chartnote"></div>
     </div>
 
     <div class="hdr">Best fishing times</div>
-    <div class="group" id="fish"></div>
-    <div class="ftr">Based on the moon's position (solunar periods), tide changes, and sunrise and sunset. A guide, not a guarantee.</div>
+    <div class="group day" id="fish"></div>
+    <div class="ftr" id="fishnote"></div>
+
+    <div class="hdr">Wind and water</div>
+    <div class="group day" id="wx"></div>
+    <div class="ftr" id="wxnote"></div>
 
     <div class="hdr">High and low tides</div>
-    <div class="group" id="hl"></div>
+    <div class="group day" id="hl"></div>
 
     <div class="hdr">Sun and moon</div>
-    <div class="group" id="sky"></div>
+    <div class="group day" id="sun"></div>
 
     <div class="hdr">Next 7 days</div>
     <div class="group" id="wk"></div>
@@ -191,532 +106,16 @@ button.item:active,.item[role=button]:active{background:var(--press)}
 
     <div class="hdr">What people are saying</div>
     <div class="talk">
-      <div class="group" id="talk"></div>
+      <div class="group" id="talk" hidden></div>
       <div class="ftr" id="talkftr"></div>
       <div class="links" id="links"></div>
     </div>
+    <button class="remove" id="removespot" hidden>Remove this spot</button>
   </section>
 
-  <p class="fine">Tide predictions from <a href="https://tidesandcurrents.noaa.gov/" target="_blank" rel="noopener">NOAA</a>, in feet above mean lower low water, in the station's local time. They don't include wind, storms, or river flow, so don't rely on them alone for navigation. Sunrise, sunset, and moon phase are calculated on your phone. Place search by <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>. Posts from Reddit.</p>
+  <p class="fine">Tide predictions from <a href="https://tidesandcurrents.noaa.gov/" target="_blank" rel="noopener">NOAA</a>, in feet above mean lower low water, in the spot's local time. They don't include wind, storms, or river flow, so don't rely on this app for navigation or safety. Weather and waves are model forecasts from <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>. Alerts from the <a href="https://www.weather.gov/" target="_blank" rel="noopener">National Weather Service</a>. Sun and moon are calculated on your phone. Place search by <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>. Posts from Reddit.</p>
 </main>
-
-<script>
-{
-const API = 'https://api.tidesandcurrents.noaa.gov';
-const $ = id => document.getElementById(id);
-const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const store = {
-  get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } },
-  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
-};
-const CHEV = '<svg class="chev" viewBox="0 0 8 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m1.5 1.5 5 5-5 5"/></svg>';
-
-// well-known fishing and beach spots (NOAA station ids)
-const POPULAR = [['Sarasota', '8726083'], ['Clearwater Beach', '8726724'], ['Key West', '8724580'], ['Destin', '8729511'],
-  ['Naples', '8725110'], ['Galveston', '8771450'], ['Port Aransas', '8775237'], ['Myrtle Beach', '8661070'],
-  ['Charleston', '8665530'], ['Outer Banks', '8652587'], ['Ocean City, MD', '8570280'], ['Montauk', '8510560'],
-  ['Cape Cod', '8447435'], ['San Diego', '9410170'], ['Santa Cruz', '9413745'], ['Seattle', '9447130'], ['Honolulu', '1612340']];
-let stations = null, cur = null, day = null, data = null, lastResults = '', pushed = false;  // pushed: we added a history entry for the open station
-
-/* ---------- dates ---------- */
-const pad = n => String(n).padStart(2, '0');
-const ymd = d => `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
-const parseYmd = s => new Date(s + 'T00:00:00Z');
-const addDays = (s, n) => { const d = parseYmd(s); d.setUTCDate(d.getUTCDate() + n); return ymd(d); };
-const compact = s => s.replace(/-/g, '');
-const localToday = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
-// NOAA times look like "2026-12-18 03:12": kept as wall-clock values stored as UTC
-const wall = t => new Date(t.replace(' ', 'T') + ':00Z');
-const fmtTime = d => { let h = d.getUTCHours(); const m = d.getUTCMinutes(), ap = h < 12 ? 'AM' : 'PM'; h = h % 12 || 12; return `${h}:${pad(m)} ${ap}`; };
-const fmtShort = d => fmtTime(d).replace(' AM', 'a').replace(' PM', 'p');
-const dayName = (s, opt = {weekday: 'long', month: 'long', day: 'numeric'}) => parseYmd(s).toLocaleDateString('en-US', {...opt, timeZone: 'UTC'});
-const ft = v => `${v.toFixed(1)} ft`;
-const dur = ms => { const m = Math.round(ms / 60000), h = Math.floor(m / 60); return h ? `${h} hr ${m % 60} min` : `${m} min`; };
-const stationNow = () => data ? new Date(Date.now() + data.offset) : null;
-const isToday = () => { const n = stationNow(), s = parseYmd(day); return n && n >= s && n - s < 864e5; };
-
-/* ---------- distance ---------- */
-const miles = (a, b, c, d) => {
-  const r = Math.PI / 180, x = Math.sin((c - a) * r / 2) ** 2 + Math.cos(a * r) * Math.cos(c * r) * Math.sin((d - b) * r / 2) ** 2;
-  return 3958.8 * 2 * Math.asin(Math.sqrt(x));
-};
-
-/* ---------- sun and moon (calculated locally) ---------- */
-function sunTimes(dateStr, lat, lng) {
-  const r = Math.PI / 180, jd = parseYmd(dateStr).getTime() / 864e5 + 2440588;
-  const n = Math.round(jd - 2451545), js = n - lng / 360;
-  const M = (357.5291 + 0.98560028 * js) % 360;
-  const C = 1.9148 * Math.sin(M * r) + 0.02 * Math.sin(2 * M * r) + 0.0003 * Math.sin(3 * M * r);
-  const L = (M + C + 282.9372) % 360;
-  const jt = 2451545 + js + 0.0053 * Math.sin(M * r) - 0.0069 * Math.sin(2 * L * r);
-  const sd = Math.sin(L * r) * Math.sin(23.44 * r), cd = Math.cos(Math.asin(sd));
-  const cw = (Math.sin(-0.833 * r) - Math.sin(lat * r) * sd) / (Math.cos(lat * r) * cd);
-  if (cw < -1 || cw > 1) return null;
-  const w = Math.acos(cw) / r / 360, toMs = j => (j - 2440587.5) * 864e5;
-  return {rise: toMs(jt - w), set: toMs(jt + w)};
-}
-function moon(ms) {
-  const syn = 29.530588853, age = (((ms / 864e5 + 2440587.5) - 2451550.26) % syn + syn) % syn, p = age / syn;
-  const names = ['New moon', 'Waxing crescent', 'First quarter', 'Waxing gibbous', 'Full moon', 'Waning gibbous', 'Last quarter', 'Waning crescent'];
-  return {p, name: names[Math.round(p * 8) % 8], lit: Math.round((1 - Math.cos(2 * Math.PI * p)) / 2 * 100), daysToFull: ((0.5 - p + 1) % 1) * syn, daysToNew: (1 - p) * syn};
-}
-function moonSvg(p) {
-  const R = 10, c = Math.cos(2 * Math.PI * p), rx = Math.abs(c) * R, waxing = p < .5;
-  // lit half + ellipse that adds (gibbous) or removes (crescent) light
-  const half = waxing ? `M11 1 A10 10 0 0 1 11 21` : `M11 1 A10 10 0 0 0 11 21`;
-  const sweep = (waxing ? c > 0 : c < 0) ? 1 : 0;
-  return `<svg class="moon" viewBox="0 0 22 22"><circle cx="11" cy="11" r="10" fill="var(--fill)"/><path d="${half} A${rx} 10 0 0 ${sweep} 11 1Z" fill="var(--moonlit)"/></svg>`;
-}
-
-// moon altitude in degrees (simplified lunar position, after SunCalc by V. Agafonkin)
-function moonAlt(ms, lat, lng) {
-  const r = Math.PI / 180, d = ms / 864e5 - 0.5 + 2440588 - 2451545, e = r * 23.4397;
-  const L = r * (218.316 + 13.176396 * d), M = r * (134.963 + 13.064993 * d), F = r * (93.272 + 13.22935 * d);
-  const l = L + r * 6.289 * Math.sin(M), b = r * 5.128 * Math.sin(F);
-  const ra = Math.atan2(Math.sin(l) * Math.cos(e) - Math.tan(b) * Math.sin(e), Math.cos(l));
-  const dec = Math.asin(Math.sin(b) * Math.cos(e) + Math.cos(b) * Math.sin(e) * Math.sin(l));
-  const H = r * (280.16 + 360.9856235 * d) + r * lng - ra, phi = r * lat;
-  return Math.asin(Math.sin(phi) * Math.sin(dec) + Math.cos(phi) * Math.cos(dec) * Math.cos(H)) / r;
-}
-// solunar events in one day: moon overhead/underfoot (major), moonrise/moonset (minor)
-function solunar(t0, lat, lng) {
-  const step = 3e5, out = [];
-  let prev = moonAlt(t0 - step, lat, lng), c = moonAlt(t0, lat, lng);
-  for (let t = t0; t < t0 + 864e5; t += step) {
-    const nx = moonAlt(t + step, lat, lng);
-    if (c > prev && c >= nx) out.push({t, major: true, what: 'moon overhead'});
-    if (c < prev && c <= nx) out.push({t, major: true, what: 'moon underfoot'});
-    if ((c - .133) * (nx - .133) < 0) out.push({t, major: false, what: nx > c ? 'moonrise' : 'moonset'});
-    prev = c; c = nx;
-  }
-  return out;
-}
-// windows scored by solunar type, a nearby tide change, and dawn/dusk
-function fishing(dayStr, s, ev, offset) {
-  const t0 = parseYmd(dayStr).getTime() - offset, sun = sunTimes(dayStr, s.lat, s.lng);
-  const tides = ev.map(e => ({...e, u: e.t.getTime() - offset}));
-  const wins = solunar(t0, s.lat, s.lng).map(x => {
-    const half = x.major ? 36e5 : 18e5, notes = [x.what];
-    let score = x.major ? 2 : 1;
-    const tide = tides.find(e => Math.abs(e.u - x.t) <= 75 * 6e4);
-    if (tide) { score += 2; notes.push(`${tide.H ? 'high' : 'low'} tide ${fmtTime(tide.t)}`); }
-    if (sun && [sun.rise, sun.set].some(v => Math.abs(v - x.t) <= 6e4 * 60)) { score += 1; notes.push(Math.abs(sun.rise - x.t) < Math.abs(sun.set - x.t) ? 'sunrise' : 'sunset'); }
-    return {from: x.t - half, to: x.t + half, major: x.major, score, stars: score >= 4 ? 3 : score >= 2 ? 2 : 1, notes};
-  });
-  // day outlook: strongest near new and full moon, and with a big tide range
-  const p = moon(t0 + 432e5).p, phase = 1 - Math.min(p, Math.abs(p - .5), 1 - p) / .25;
-  const range = d => { const s0 = parseYmd(d).getTime(), v = ev.filter(e => e.t >= s0 && e.t < s0 + 864e5).map(e => e.v); return v.length ? Math.max(...v) - Math.min(...v) : 0; };
-  const weekMax = Math.max(...[...Array(7)].map((_, i) => range(addDays(dayStr, i - 1))), .1);
-  const val = .6 * Math.max(0, phase) + .4 * range(dayStr) / weekMax;
-  const level = val >= .75 ? 4 : val >= .55 ? 3 : val >= .35 ? 2 : 1;
-  return {wins, level, label: ['', 'Slow', 'Fair', 'Good', 'Excellent'][level]};
-}
-
-/* ---------- data ---------- */
-async function getJSON(url) {
-  const r = await fetch(url);
-  if (!r.ok) throw new Error(`request failed (${r.status})`);
-  return r.json();
-}
-async function loadStations() {
-  if (stations) return stations;
-  const cached = store.get('tides.stations');
-  if (cached && Date.now() - cached.at < 7 * 864e5) return (stations = cached.list);
-  const j = await getJSON(`${API}/mdapi/prod/webapi/stations.json?type=tidepredictions`);
-  stations = j.stations.map(s => ({id: String(s.id), name: s.name, state: s.state || '', lat: +s.lat, lng: +s.lng}));
-  store.set('tides.stations', {at: Date.now(), list: stations});
-  return stations;
-}
-const nearest = (lat, lng, n = 8) => stations.map(s => ({...s, mi: miles(lat, lng, s.lat, s.lng)})).sort((a, b) => a.mi - b.mi).slice(0, n);
-const predCache = new Map();  // predictions don't change, so keep them for the session
-function preds(id, begin, end, extra) {
-  const key = [id, begin, end, extra].join('|');
-  if (!predCache.has(key)) {
-    const p = fetchPreds(id, begin, end, extra);
-    predCache.set(key, p);
-    p.catch(() => predCache.delete(key));
-  }
-  return predCache.get(key);
-}
-const fetchPreds = (id, begin, end, extra) =>
-  getJSON(`${API}/api/prod/datagetter?product=predictions&application=tide_finder&datum=MLLW&units=english&format=json&station=${encodeURIComponent(id)}&begin_date=${compact(begin)}&end_date=${compact(end)}&${extra}`)
-    .then(j => { if (j.error) throw new Error(j.error.message); return j.predictions; });
-
-/* ---------- home ---------- */
-function status(el, t, err) { el.hidden = !t; el.textContent = t || ''; el.classList.toggle('err', !!err); }
-const stRow = s => `<button class="item" data-id="${esc(s.id)}"><span class="main">${esc(s.name)}<span class="sub">${esc(s.state || 'NOAA station ' + s.id)}</span></span>${s.mi != null ? `<span class="val">${s.mi < 10 ? s.mi.toFixed(1) : Math.round(s.mi)} mi</span>` : ''}${CHEV}</button>`;
-
-function renderList(groups) {
-  lastResults = groups.filter(g => g.items.length).map(g => `<div class="hdr">${esc(g.title)}</div><div class="group">${g.items.map(stRow).join('')}</div>`).join('');
-  $('results').innerHTML = lastResults;
-  refreshEmpty();
-}
-function renderFavs() {
-  const favs = store.get('tides.favs', []);
-  $('favwrap').hidden = !favs.length;
-  $('favs').innerHTML = favs.map(stRow).join('');
-  refreshEmpty();
-}
-function renderPopular() {
-  $('popular').innerHTML = POPULAR.map(([n, id]) => `<button class="chip" data-id="${id}">${esc(n)}</button>`).join('');
-}
-function refreshEmpty() { const busy = !!($('results').innerHTML || !$('status').hidden); $('popwrap').hidden = busy; $('empty').hidden = busy; }
-
-async function search(q) {
-  q = q.trim();
-  if (!q) return;
-  $('q').blur();
-  status($('status'), 'Searching…');
-  $('results').innerHTML = '';
-  try {
-    await loadStations();
-    const lq = q.toLowerCase();
-    const byName = stations.filter(s => `${s.name} ${s.state}`.toLowerCase().includes(lq)).slice(0, 8);
-    let near = [], place = '';
-    try {
-      const g = await getJSON(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(q)}`);
-      if (g[0]) { near = nearest(+g[0].lat, +g[0].lon); place = g[0].display_name.split(',').slice(0, 2).join(','); }
-    } catch {}
-    if (!near.length && !byName.length) return status($('status'), `No results for "${q}". Try a town name or zip code.`, true);
-    status($('status'), '');
-    renderList([
-      {title: place ? `Near ${place}` : 'Nearby', items: near},
-      {title: 'Stations with that name', items: byName.filter(s => !near.some(n => n.id === s.id))}
-    ]);
-  } catch (e) { status($('status'), `Couldn't search right now (${e.message}).`, true); }
-}
-
-function nearMe() {
-  goHome();
-  if (!navigator.geolocation) return status($('status'), 'Location isn\'t available in this browser.', true);
-  status($('status'), 'Finding your location…');
-  navigator.geolocation.getCurrentPosition(async p => {
-    try {
-      await loadStations();
-      status($('status'), '');
-      renderList([{title: 'Near you', items: nearest(p.coords.latitude, p.coords.longitude)}]);
-    } catch (e) { status($('status'), `Couldn't load stations (${e.message}).`, true); }
-  }, () => status($('status'), 'Couldn\'t get your location. Check that location is allowed for this site, or search instead.', true), {timeout: 15000});
-}
-
-/* ---------- views ---------- */
-function show(view) {
-  const st = view === 'station';
-  $('home').hidden = st; $('homehead').hidden = st; $('station').hidden = !st;
-  $('back').hidden = !st; $('star').hidden = !st; $('near').hidden = st;
-  $('navtitle').textContent = st && cur ? cur.name : 'Tides';
-  onScroll();
-  window.scrollTo(0, 0);
-}
-function goHome() { if (location.hash) history.pushState(null, '', location.pathname); show('home'); }
-
-async function openStation(id, push = true) {
-  try {
-    await loadStations();
-    const s = stations.find(x => x.id === id);
-    if (!s) return status($('status'), 'That station wasn\'t found.', true);
-    cur = s; data = null;
-    store.set('tides.last', id);
-    if (push && location.hash !== '#s' + id) { history.pushState(null, '', '#s' + id); pushed = true; }
-    $('sname').textContent = s.name;
-    $('smeta').textContent = s.state ? `${s.state} · NOAA station ${s.id}` : `NOAA station ${s.id}`;
-    $('nowbox').hidden = true;
-    updateStar();
-    show('station');
-    loadTalk(s);
-    await showDay(localToday());
-  } catch (e) { status($('status'), `Couldn't load stations (${e.message}).`, true); }
-}
-
-const loadDay = (id, d) => Promise.all([
-  preds(id, addDays(d, -1), addDays(d, 7), 'interval=hilo&time_zone=lst_ldt'),
-  preds(id, addDays(d, -2), addDays(d, -1), 'interval=hilo&time_zone=gmt'),
-  preds(id, d, addDays(d, 1), 'interval=6&time_zone=lst_ldt').catch(() => null)
-]);
-
-async function showDay(d) {
-  day = d;
-  // only on first load: showing this between days would make the page jump
-  status($('sstatus'), data ? '' : 'Loading tides…');
-  const title = () => { $('dayname').textContent = dayName(d, {weekday: 'long', month: 'short', day: 'numeric'}); };
-  if (!data) title();
-  const id = cur.id;
-  try {
-    const [hilo, hiloG, curve] = await loadDay(id, d);
-    if (cur.id !== id || day !== d) return;
-    const ev = hilo.map(p => ({t: wall(p.t), v: +p.v, H: p.type === 'H'}));
-    // station local time minus UTC: find the same tide event in both lists
-    const twin = hiloG.find(g => g.v === hilo[0].v && g.type === hilo[0].type);
-    if (!twin) throw new Error('time zone lookup failed');
-    const offset = wall(hilo[0].t) - wall(twin.t);
-    data = {ev, offset, pts: curve ? curve.map(p => ({t: wall(p.t), v: +p.v})) : interp(ev, d), est: !curve};
-    status($('sstatus'), '');
-    title();
-    render();
-    // have the neighbouring days ready before they're swiped to
-    for (const n of [1, -1]) loadDay(id, addDays(d, n)).catch(() => {});
-  } catch (e) { if (cur.id === id && day === d) { title(); status($('sstatus'), `Couldn't load tides (${e.message}).`, true); } }
-}
-
-// For stations that only publish highs and lows: a cosine curve between each pair
-function interp(ev, d) {
-  const out = [], start = parseYmd(d).getTime();
-  for (let t = start; t <= start + 864e5; t += 36e4) {
-    const i = ev.findIndex(e => e.t.getTime() > t);
-    if (i < 1) continue;
-    const a = ev[i - 1], b = ev[i], f = (t - a.t) / (b.t - a.t);
-    out.push({t: new Date(t), v: a.v + (b.v - a.v) * (1 - Math.cos(Math.PI * f)) / 2});
-  }
-  return out;
-}
-function heightAt(t) {
-  const p = data.pts, i = p.findIndex(x => x.t >= t);
-  if (i < 1) return null;
-  const a = p[i - 1], b = p[i];
-  return a.v + (b.v - a.v) * ((t - a.t) / (b.t - a.t));
-}
-
-function render() {
-  const {ev, offset} = data, now = stationNow(), today = isToday();
-  const dStart = parseYmd(day), dEnd = new Date(dStart.getTime() + 864e5);
-
-  // hero: current height and direction (only meaningful for today)
-  $('nowbox').hidden = false;
-  if (today) {
-    const next = ev.find(e => e.t > now), h = heightAt(now);
-    $('height').innerHTML = h != null ? `${esc(h.toFixed(1))}<small>ft</small>` : '';
-    $('dir').innerHTML = next ? `<span class="${next.H ? 'H' : 'L'}">${next.H ? 'Rising' : 'Falling'}</span>` : '';
-    $('next').textContent = next ? `${next.H ? 'High' : 'Low'} tide ${ft(next.v)} at ${fmtTime(next.t)} · in ${dur(next.t - now)}` : '';
-  } else {
-    // the day's highest tide, so this section keeps its height from day to day
-    const top = ev.filter(e => e.H && e.t >= dStart && e.t < dEnd).sort((a, b) => b.v - a.v)[0];
-    $('height').innerHTML = top ? `${esc(top.v.toFixed(1))}<small>ft</small>` : '–';
-    $('dir').textContent = dayName(day);
-    $('next').textContent = top ? `Highest tide at ${fmtTime(top.t)}` : 'Predicted tides';
-  }
-
-  // fishing
-  const f = data.fish = fishing(day, cur, ev, offset), best = Math.max(...f.wins.map(w => w.score));
-  const toWall = ms => new Date(ms + offset);
-  $('fish').innerHTML = `<div class="item"><span class="main">${today ? "Today's" : 'Day'} outlook</span><span class="val">${esc(f.label)}<span class="meter">${[1, 2, 3, 4].map(i => `<b class="${i <= f.level ? 'on' : ''}"></b>`).join('')}</span></span></div>` +
-    f.wins.map(w => {
-      const past = today && w.to < Date.now();
-      return `<div class="item"${past ? ' style="opacity:.5"' : ''}><span class="stars" aria-label="${w.stars} of 3">${'★'.repeat(w.stars)}<i>${'★'.repeat(3 - w.stars)}</i></span><span class="main">${esc(fmtTime(toWall(w.from)))} – ${esc(fmtTime(toWall(w.to)))}${w.score === best && !past ? '<span class="badge">Best</span>' : ''}<span class="sub">${w.major ? 'Major' : 'Minor'} · ${esc(w.notes.join(' · '))}</span></span></div>`;
-    }).join('');
-
-  // highs and lows
-  const todays = ev.filter(e => e.t >= dStart && e.t < dEnd);
-  $('hl').innerHTML = todays.map(e => {
-    const past = today && e.t < now;
-    return `<div class="item"${past ? ' style="opacity:.5"' : ''}><span class="dot" style="background:var(--${e.H ? 'tide' : 'low'})"></span><span class="main">${e.H ? 'High tide' : 'Low tide'}<span class="sub">${esc(fmtTime(e.t))}</span></span><span class="val" style="font-variant-numeric:tabular-nums">${esc(ft(e.v))}</span></div>`;
-  }).join('');
-
-  // sun and moon
-  const sun = sunTimes(day, cur.lat, cur.lng), m = moon(dStart.getTime() - offset + 432e5);
-  const sunRow = (label, ms, up) => `<div class="item"><svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 18h18M7 18a5 5 0 0 1 10 0M12 4v3M4.9 8.9l1.4 1.4M19.1 8.9l-1.4 1.4M${up ? '9 5.5l3-2.5 3 2.5' : '9 4.5l3 2.5 3-2.5'}"/></svg><span class="main">${label}</span><span class="val">${esc(fmtTime(new Date(ms + offset)))}</span></div>`;
-  const spring = m.name === 'New moon' || m.name === 'Full moon';
-  $('sky').innerHTML = (sun ? sunRow('Sunrise', sun.rise, true) + sunRow('Sunset', sun.set, false) : '') +
-    `<div class="item">${moonSvg(m.p)}<span class="main">${esc(m.name)}<span class="sub">${m.lit}% lit${spring ? ' · bigger tide swings than usual (spring tides)' : ` · full moon in ${Math.round(m.daysToFull)} days`}</span></span></div>`;
-
-  // week
-  $('wk').innerHTML = [...Array(7)].map((_, i) => addDays(day, i)).map(dd => {
-    const s = parseYmd(dd), e2 = new Date(s.getTime() + 864e5);
-    const evs = ev.filter(e => e.t >= s && e.t < e2);
-    return `<div class="item wk${dd === day ? ' sel' : ''}" data-day="${dd}" role="button" tabindex="0"><span class="dn">${esc(dayName(dd, {weekday: 'short'}))}<span class="sub">${esc(dayName(dd, {month: 'short', day: 'numeric'}))}</span></span><span class="main evs">${
-      evs.map(e => `<span><span class="${e.H ? 'H' : 'L'}">${e.H ? 'H' : 'L'}</span> ${esc(fmtShort(e.t))} <span class="v">${esc(e.v.toFixed(1))}</span></span>`).join('')}</span></div>`;
-  }).join('');
-
-  draw();
-}
-
-function draw() {
-  if (!data || !cur) return;
-  const svg = $('chart'), W = svg.clientWidth || 340, H = 220, pl = 26, pr = 6, pt = 30, pb = 24;
-  const s0 = parseYmd(day).getTime(), span = 864e5;
-  const pts = data.pts.filter(p => p.t >= s0 && p.t <= s0 + span);
-  if (!pts.length) { svg.innerHTML = ''; return; }
-  const vs = pts.map(p => p.v), lo = Math.floor(Math.min(...vs) - .3), hi = Math.ceil(Math.max(...vs) + .6);
-  const x = t => pl + (t - s0) / span * (W - pl - pr);
-  const y = v => pt + (hi - v) / (hi - lo) * (H - pt - pb);
-  const line = pts.map((p, i) => `${i ? 'L' : 'M'}${x(p.t).toFixed(1)},${y(p.v).toFixed(1)}`).join('');
-  const area = `${line}L${x(pts.at(-1).t).toFixed(1)},${H - pb}L${x(pts[0].t).toFixed(1)},${H - pb}Z`;
-
-  let g = '';
-  // night shading from sunset to sunrise
-  const sun = sunTimes(day, cur.lat, cur.lng);
-  if (sun) {
-    const rise = x(sun.rise + data.offset), set = x(sun.set + data.offset);
-    g += `<rect x="${pl}" y="${pt - 8}" width="${Math.max(0, rise - pl)}" height="${H - pb - pt + 8}" fill="var(--night)"/><rect x="${set}" y="${pt - 8}" width="${Math.max(0, W - pr - set)}" height="${H - pb - pt + 8}" fill="var(--night)"/>`;
-  }
-  // fishing windows as green bands
-  (data.fish?.wins || []).forEach(w => {
-    const a = Math.max(x(w.from + data.offset), pl), b = Math.min(x(w.to + data.offset), W - pr);
-    if (b > a) g += `<rect x="${a}" y="${H - pb - 6}" width="${b - a}" height="6" rx="3" fill="var(--fish)" opacity="${w.stars === 3 ? .9 : w.stars === 2 ? .55 : .3}"/>`;
-  });
-  const step = hi - lo > 8 ? 2 : 1;
-  for (let v = Math.ceil(lo); v <= hi; v += step)
-    g += `<line x1="${pl}" x2="${W - pr}" y1="${y(v)}" y2="${y(v)}" stroke="var(--sep)" stroke-width=".5"/><text x="${pl - 6}" y="${y(v) + 4}" text-anchor="end" font-size="11" fill="var(--mute)">${v}</text>`;
-  for (let h = 0; h <= 24; h += W < 420 ? 6 : 3) {
-    const lab = h % 24 === 0 ? '12A' : h === 12 ? '12P' : h < 12 ? `${h}A` : `${h - 12}P`;
-    g += `<text x="${Math.min(Math.max(x(s0 + h * 36e5), pl + 8), W - pr - 10)}" y="${H - 6}" text-anchor="middle" font-size="11" fill="var(--mute)">${lab}</text>`;
-  }
-  const marks = data.ev.filter(e => e.t >= s0 && e.t < s0 + span).map(e => {
-    const cx = x(e.t), cy = y(e.v), ty = e.H ? cy - 10 : Math.min(cy + 19, H - pb - 4);
-    const a = cx < 50 ? 'start' : cx > W - 50 ? 'end' : 'middle';
-    return `<circle cx="${cx}" cy="${cy}" r="4" fill="var(--${e.H ? 'tide' : 'low'})" stroke="var(--card)" stroke-width="2"/><text x="${cx}" y="${ty}" text-anchor="${a}" font-size="12" font-weight="600" fill="var(--ink)">${esc(fmtTime(e.t))}</text>`;
-  }).join('');
-  let now = '';
-  if (isToday()) {
-    const n = stationNow(), nx = x(n), h = heightAt(n);
-    now = `<line x1="${nx}" x2="${nx}" y1="${pt - 8}" y2="${H - pb}" stroke="var(--orange)" stroke-width="1.5"/>` +
-      (h != null ? `<circle cx="${nx}" cy="${y(h)}" r="6" fill="var(--orange)" stroke="var(--card)" stroke-width="2.5"/>` : '');
-  }
-  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
-  svg.innerHTML = `<defs><linearGradient id="g" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="var(--tide)" stop-opacity=".35"/><stop offset="1" stop-color="var(--tide)" stop-opacity=".02"/></linearGradient></defs>
-    ${g}<path d="${area}" fill="url(#g)"/><path d="${line}" fill="none" stroke="var(--tide)" stroke-width="2.5" stroke-linejoin="round"/>${marks}${now}
-    ${data.est ? `<text x="${W - pr}" y="12" text-anchor="end" font-size="11" fill="var(--mute)">Curve estimated from highs and lows</text>` : ''}`;
-}
-
-/* ---------- what people are saying ---------- */
-const talkCache = {};
-const ago = sec => { const d = (Date.now() / 1000 - sec) / 86400; return d < 1 ? 'today' : d < 30 ? `${Math.round(d)}d ago` : d < 365 ? `${Math.round(d / 30)}mo ago` : `${Math.round(d / 365)}y ago`; };
-async function loadTalk(s) {
-  const place = s.name.split(',')[0].replace(/\(.*?\)/g, '').trim();
-  const where = `${place}${s.state ? ' ' + s.state : ''}`;
-  const enc = encodeURIComponent;
-  $('links').innerHTML = [
-    ['Reddit', `https://www.reddit.com/search/?q=${enc(`"${place}" tide OR surf OR fishing OR beach`)}`],
-    ['Google reviews', `https://www.google.com/maps/search/?api=1&query=${enc(where + ' beach')}`],
-    ['Fishing reports', `https://www.google.com/search?q=${enc(where + ' fishing report')}`],
-    ['Videos', `https://www.youtube.com/results?search_query=${enc(where + ' beach')}`]
-  ].map(([t, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`).join('');
-  $('talk').innerHTML = '<div class="item"><span class="main sub">Looking for recent posts…</span></div>';
-  $('talkftr').textContent = '';
-  try {
-    if (!talkCache[s.id]) {
-      const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 8000);
-      const q = `"${place}" (tide OR tides OR surf OR fishing OR beach)`;
-      const r = await fetch(`https://www.reddit.com/search.json?q=${enc(q)}&sort=relevance&t=year&limit=8&raw_json=1`, {signal: ctl.signal});
-      clearTimeout(timer);
-      if (!r.ok) throw new Error(r.status);
-      talkCache[s.id] = (await r.json()).data.children.map(c => c.data).filter(p => !p.over_18).slice(0, 5);
-    }
-    if (cur !== s) return;
-    const posts = talkCache[s.id];
-    $('talk').innerHTML = posts.length ? posts.map(p =>
-      `<a class="item" href="${esc('https://www.reddit.com' + p.permalink)}" target="_blank" rel="noopener"><span class="main"><span class="ttl">${esc(p.title)}</span><span class="sub">r/${esc(p.subreddit)} · ${esc(ago(p.created_utc))} · ${esc(p.num_comments)} comments</span></span>${CHEV}</a>`).join('')
-      : '<div class="item"><span class="main sub">No recent Reddit posts about this spot. Try the links below.</span></div>';
-    $('talkftr').textContent = posts.length ? 'Recent Reddit posts that mention this spot. Posts are written by Reddit users, not checked by this app.' : '';
-  } catch {
-    if (cur !== s) return;
-    $('talk').innerHTML = '<div class="item"><span class="main sub">Couldn\'t load posts right now. Use the links below to see reviews and reports.</span></div>';
-  }
-}
-
-/* ---------- favorites ---------- */
-function updateStar() {
-  const on = store.get('tides.favs', []).some(f => f.id === cur.id);
-  $('starpath').setAttribute('fill', on ? 'currentColor' : 'none');
-  $('star').setAttribute('aria-pressed', on);
-  $('star').setAttribute('aria-label', on ? 'Remove from favorites' : 'Save to favorites');
-}
-
-/* ---------- events ---------- */
-function onScroll() { $('nav').classList.toggle('scrolled', window.scrollY > ($('station').hidden ? 40 : 60)); }
-addEventListener('scroll', onScroll, {passive: true});
-$('f').addEventListener('submit', e => { e.preventDefault(); search($('q').value); });
-$('q').addEventListener('input', () => { $('clear').style.display = $('q').value ? 'inline-flex' : 'none'; });
-$('clear').addEventListener('click', () => { $('q').value = ''; $('clear').style.display = 'none'; $('results').innerHTML = ''; status($('status'), ''); refreshEmpty(); $('q').focus(); });
-$('near').addEventListener('click', nearMe);
-// back always returns to the search screen; only step back in history if we added the entry ourselves
-$('back').addEventListener('click', () => { if (pushed) { pushed = false; history.back(); } else { history.replaceState(null, '', location.pathname); show('home'); } });
-addEventListener('popstate', () => { pushed = false; const m = location.hash.match(/^#s(\w+)/); m ? openStation(m[1], false) : show('home'); });
-document.addEventListener('click', e => {
-  const b = e.target.closest('[data-id]'); if (b) return openStation(b.dataset.id);
-  const w = e.target.closest('[data-day]'); if (w) { showDay(w.dataset.day); $('chart').scrollIntoView({behavior: 'smooth', block: 'center'}); }
-});
-$('wk').addEventListener('keydown', e => { const w = e.target.closest('[data-day]'); if (w && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); showDay(w.dataset.day); } });
-$('prev').addEventListener('click', () => changeDay(-1));
-$('nextd').addEventListener('click', () => changeDay(1));
-$('today').addEventListener('click', () => showDay(localToday()));
-$('star').addEventListener('click', () => {
-  let favs = store.get('tides.favs', []);
-  favs = favs.some(f => f.id === cur.id) ? favs.filter(f => f.id !== cur.id) : [...favs, {id: cur.id, name: cur.name, state: cur.state}];
-  store.set('tides.favs', favs);
-  renderFavs(); updateStar();
-});
-// swipe left/right on the day's cards to change day; the cards follow the finger
-const dayCards = [document.querySelector('.hero'), $('chart').closest('.card'), $('fish'), $('hl'), $('sky')];
-const pause = ms => new Promise(r => setTimeout(r, ms));
-let drag = null, sliding = false;
-function slide(x, ms = 0) {
-  for (const c of dayCards) {
-    c.style.transition = ms ? `transform ${ms}ms cubic-bezier(.2,.8,.3,1)` : 'none';
-    c.style.transform = x ? `translateX(${x}px)` : '';
-  }
-}
-async function endDrag(commit) {
-  const d = drag; drag = null;
-  if (!d || !d.on) return;
-  const speed = d.dx / Math.max(1, Date.now() - d.at);
-  if (!commit || (Math.abs(d.dx) < innerWidth * .3 && !(Math.abs(d.dx) > 30 && Math.abs(speed) > .4))) return slide(0, 250);
-  changeDay(d.dx < 0 ? 1 : -1);
-}
-async function changeDay(dir) {
-  if (sliding) return;
-  if (!data) return showDay(addDays(day, dir));
-  sliding = true;
-  try {
-    slide(-dir * innerWidth, 180);
-    await Promise.all([pause(180), showDay(addDays(day, dir))]);
-    slide(dir * innerWidth);
-    dayCards[0].getBoundingClientRect(); // commit the start position before animating in
-    slide(0, 260);
-    await pause(260);
-  } finally { slide(0); sliding = false; }
-}
-for (const c of dayCards) {
-  c.style.touchAction = 'pan-y';
-  c.addEventListener('touchstart', e => {
-    if (e.touches.length > 1) return endDrag(false);
-    const t = e.touches[0];
-    // the screen edges belong to the system's swipe-back gesture
-    if (sliding || !data || t.clientX < 24 || t.clientX > innerWidth - 24) return;
-    drag = {x: t.clientX, y: t.clientY, dx: 0, at: Date.now(), on: false};
-  }, {passive: true});
-  c.addEventListener('touchmove', e => {
-    if (!drag) return;
-    const t = e.touches[0], dx = t.clientX - drag.x, dy = t.clientY - drag.y;
-    if (!drag.on) {
-      if (Math.abs(dy) > 10 && Math.abs(dy) >= Math.abs(dx)) { drag = null; return; }
-      if (Math.abs(dx) < 10) return;
-      drag.on = true;
-    }
-    e.preventDefault();
-    drag.dx = dx;
-    slide(dx);
-  }, {passive: false});
-  c.addEventListener('touchend', () => endDrag(true));
-  c.addEventListener('touchcancel', () => endDrag(false));
-}
-const ro = new ResizeObserver(draw);
-ro.observe($('chart'));
-setInterval(() => { if (data && !$('station').hidden && isToday()) render(); }, 60000);
-// refresh the "now" view when the app comes back to the foreground
-document.addEventListener('visibilitychange', () => { if (!document.hidden && data && !$('station').hidden) render(); });
-
-renderPopular();
-renderFavs();
-const start = location.hash.match(/^#s(\w+)/)?.[1] || store.get('tides.last');
-if (start) { if (!location.hash) history.replaceState(null, '', '#s' + start); openStation(start, false); } else show('home');
-// used by the iPhone app's swipe from the left edge (see SwipeBackViewController)
-let swipeY = 0;
-window.swipeBack = {
-  begin() { swipeY = window.scrollY; show('home'); },
-  cancel() { show('station'); window.scrollTo(0, swipeY); },
-  commit() { $('back').click(); }
-};
-}
-</script>
+<dialog id="sheet" aria-labelledby="sheettitle"></dialog>
+<script type="module" src="js/main.js"></script>
 </body>
 </html>

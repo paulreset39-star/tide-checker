@@ -1,5 +1,6 @@
 import SwiftUI
 import Capacitor
+import UserNotifications
 
 // Swipe from the left edge to go back, like any iPhone app: the spot's page follows the
 // finger and uncovers the search screen. WKWebView's own back gesture doesn't start here.
@@ -7,7 +8,11 @@ class SwipeBackViewController: CAPBridgeViewController {
     private var page: UIView?
 
     override func capacitorDidLoad() {
+        bridge?.registerPluginInstance(TideNative())
+        SpotLink.shared.web = self
+        UNUserNotificationCenter.current().delegate = SpotLink.shared   // Capacitor takes this over while loading
         guard let webView else { return }
+        webView.isOpaque = false
         let edge = UIScreenEdgePanGestureRecognizer(target: self, action: #selector(swipe))
         edge.edges = .left
         webView.addGestureRecognizer(edge)
@@ -21,8 +26,8 @@ class SwipeBackViewController: CAPBridgeViewController {
 
         switch gesture.state {
         case .began:
-            // only when a spot is open (its address ends in #s<station id>)
-            guard page == nil, webView.url?.fragment?.hasPrefix("s") == true,
+            // only when a spot is open (its address ends in #s<station id> or #p<saved spot>)
+            guard page == nil, ["s", "p"].contains(webView.url?.fragment?.first),
                   let snapshot = webView.snapshotView(afterScreenUpdates: false) else { return }
             snapshot.frame = webView.bounds
             snapshot.layer.shadowOpacity = 0.25

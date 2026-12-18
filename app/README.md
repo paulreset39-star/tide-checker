@@ -1,6 +1,13 @@
 # Tides iPhone app
 
-The iPhone app is the same page as the website (`../index.html`), packaged with Capacitor.
+The iPhone app is the same page as the website (`../index.html`, `../css`, `../js`), packaged with Capacitor, plus native parts in `ios/App`:
+
+- `App/TideNative.swift`: haptics, location, alerts, and passing saved spots to the widgets
+- `App/MapScreen.swift`: the station map
+- `TideWidget/`: Home Screen and Lock Screen widgets (iOS 17 or later; the app itself runs on iOS 16)
+- `Shared/`: the data format both use, and the privacy manifest
+
+Tests: `npm test` (offline) and `npm run test:live` (compares with NOAA).
 
 ## On your Mac (first time)
 1. Install Xcode from the Mac App Store and open it once.
@@ -23,4 +30,4 @@ The iPhone app is the same page as the website (`../index.html`), packaged with 
 3. In App Store Connect → TestFlight, add your friend as a tester by email. He installs the TestFlight app and accepts the invite.
 
 ## After changing the website
-Run `npm run sync` again, then archive a new build in Xcode.
+Run `npm run sync` again, raise the build number on both the App and TideWidget targets, then archive a new build in Xcode.

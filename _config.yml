@@ -2,3 +2,4 @@
 # app/ is the iPhone project; it has a symlink into node_modules that breaks the Pages build.
 exclude:
   - app
+  - docs

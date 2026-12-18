@@ -4,7 +4,9 @@
   "version": "1.0.0",
   "description": "iPhone app wrapper for the Tides page",
   "scripts": {
-    "copy-web": "rm -rf www && mkdir -p www && cp ../index.html ../manifest.webmanifest ../icon-180.png ../icon-192.png ../icon-512.png www/",
+    "copy-web": "rm -rf www && mkdir -p www && cp -R ../index.html ../manifest.webmanifest ../icon-180.png ../icon-192.png ../icon-512.png ../css ../js www/ && rm www/js/package.json www/js/webmap.js",
+    "test": "node --test tests/engine.test.mjs",
+    "test:live": "node tests/live-accuracy.mjs",
     "sync": "npm run copy-web && npx cap sync ios",
     "open": "npx cap open ios"
   },

@@ -4,6 +4,6 @@
   "webDir": "www",
   "ios": {
     "contentInset": "never",
-    "backgroundColor": "#f2f2f7"
+    "backgroundColor": "#0a1d45"
   }
 }
