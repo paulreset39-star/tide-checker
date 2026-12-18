@@ -1,0 +1,9 @@
+{
+  "appId": "com.paulreset39.tides",
+  "appName": "Tides",
+  "webDir": "www",
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#f2f2f7"
+  }
+}
